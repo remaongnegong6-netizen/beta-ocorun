@@ -1,0 +1,1900 @@
+```html
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BETA OCORUN</title>
+    <!-- Pixel-art retro font from Google Fonts with crisp monospace fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Reset & Mobile Touch Optimization */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #263b22;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            touch-action: none;
+            color: #f4f7f0;
+        }
+
+        /* Main Game Container */
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Crisp Pixelated Canvas */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Top HUD Bar */
+        #hud-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            gap: 8px;
+        }
+
+        .hud-panel {
+            background: rgba(20, 32, 18, 0.85);
+            border: 3px solid #6b9e54;
+            box-shadow: 0 4px 0 #111b10;
+            border-radius: 6px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: clamp(10px, 2.4vw, 13px);
+            text-shadow: 2px 2px 0 #111b10;
+        }
+
+        .hp-bar-outer {
+            width: clamp(90px, 22vw, 150px);
+            height: 14px;
+            background: #2b1818;
+            border: 2px solid #f4f7f0;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .hp-bar-inner {
+            width: 100%;
+            height: 100%;
+            background: #e63946;
+            transition: width 0.12s steps(6);
+        }
+
+        .score-val {
+            color: #ffd166;
+        }
+
+        .kill-val {
+            color: #80ed99;
+        }
+
+        /* Audio & Pause/Utility Buttons in Top Right */
+        .hud-actions {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .pixel-icon-btn {
+            background: #2d4726;
+            color: #f4f7f0;
+            border: 3px solid #8ac926;
+            box-shadow: 0 4px 0 #162412;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            min-height: 40px;
+        }
+
+        .pixel-icon-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #162412;
+        }
+
+        /* Touch Controls Overlay (Bottom Left & Bottom Right) */
+        #touch-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 210px;
+            pointer-events: none;
+            z-index: 12;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 16px;
+        }
+
+        /* Virtual Joystick Zone */
+        #joystick-zone {
+            width: 140px;
+            height: 140px;
+            position: relative;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #joystick-base {
+            width: 114px;
+            height: 114px;
+            border-radius: 50%;
+            background: rgba(20, 32, 18, 0.45);
+            border: 3px dashed rgba(244, 247, 240, 0.45);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #joystick-knob {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(138, 201, 38, 0.85);
+            border: 3px solid #f4f7f0;
+            box-shadow: 0 4px 0 rgba(17, 27, 16, 0.8);
+            position: absolute;
+            transform: translate(0px, 0px);
+        }
+
+        /* Right Side Weapon Switcher & Attack Pad */
+        #action-cluster {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        /* 3 Weapon Switcher Buttons */
+        #weapon-bar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .weapon-btn {
+            background: rgba(24, 38, 22, 0.88);
+            border: 3px solid #5c7a52;
+            box-shadow: 0 4px 0 #111b10;
+            border-radius: 8px;
+            padding: 6px 8px;
+            min-width: 68px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #cbd5c0;
+            font-family: inherit;
+            font-size: 8px;
+            cursor: pointer;
+            transition: transform 0.06s;
+        }
+
+        .weapon-btn canvas {
+            width: 28px;
+            height: 28px;
+        }
+
+        .weapon-btn.active {
+            background: #35582b;
+            border-color: #ffd166;
+            color: #ffd166;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #111b10;
+        }
+
+        .weapon-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #111b10;
+        }
+
+        /* Big Attack Button */
+        #btn-attack {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ff595e, #c9184a);
+            border: 4px solid #f4f7f0;
+            box-shadow: 0 6px 0 #590d22;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #590d22;
+        }
+
+        #btn-attack:active, #btn-attack.pressed {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #590d22;
+            background: radial-gradient(circle at 35% 35%, #ff758f, #a4133c);
+        }
+
+        /* Start & Game Over Screens */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(16, 26, 15, 0.86);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            z-index: 30;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .pixel-card {
+            background: #23381f;
+            border: 4px solid #8ac926;
+            box-shadow: 0 8px 0 #0f190e;
+            border-radius: 10px;
+            padding: clamp(18px, 4vw, 28px);
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .game-title {
+            font-size: clamp(20px, 5.5vw, 32px);
+            color: #ffd166;
+            text-shadow: 3px 3px 0 #111b10;
+            letter-spacing: 1px;
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            font-size: clamp(9px, 2.3vw, 11px);
+            color: #b7e4c7;
+            line-height: 1.6;
+        }
+
+        .weapon-showcase {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            background: #182715;
+            border: 2px solid #4f773d;
+            border-radius: 8px;
+            padding: 10px 6px;
+        }
+
+        .showcase-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-size: 8px;
+            color: #f4f7f0;
+        }
+
+        .showcase-item canvas {
+            width: 32px;
+            height: 32px;
+        }
+
+        .showcase-desc {
+            font-size: 7px;
+            color: #95d5b2;
+            line-height: 1.4;
+        }
+
+        .controls-hint {
+            font-size: 8px;
+            color: #d8f3dc;
+            background: rgba(15, 25, 14, 0.6);
+            padding: 8px 10px;
+            border-radius: 6px;
+            line-height: 1.6;
+            width: 100%;
+        }
+
+        .cta-btn {
+            background: #8ac926;
+            color: #111b10;
+            border: 4px solid #f4f7f0;
+            box-shadow: 0 6px 0 #386641;
+            border-radius: 8px;
+            padding: 14px 24px;
+            font-family: inherit;
+            font-size: clamp(13px, 3.5vw, 16px);
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.08s;
+        }
+
+        .cta-btn:hover {
+            background: #9ef01a;
+        }
+
+        .cta-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #386641;
+        }
+
+        .stats-box {
+            width: 100%;
+            background: #182715;
+            border: 2px solid #52796f;
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        .stat-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Responsive adjustments for landscape mobile screens */
+        @media (max-height: 460px) {
+            #touch-controls {
+                height: 150px;
+                padding: 10px 16px;
+            }
+            #joystick-zone {
+                width: 110px;
+                height: 110px;
+            }
+            #joystick-base {
+                width: 94px;
+                height: 94px;
+            }
+            #btn-attack {
+                width: 68px;
+                height: 68px;
+                font-size: 9px;
+            }
+            .weapon-btn {
+                min-width: 58px;
+                padding: 4px 6px;
+            }
+            .weapon-btn canvas {
+                width: 22px;
+                height: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Heads-Up Display -->
+    <div id="hud-top">
+        <div class="hud-panel">
+            <div class="hud-row">
+                <span>OCORUN</span>
+                <div class="hp-bar-outer">
+                    <div id="hp-bar" class="hp-bar-inner"></div>
+                </div>
+            </div>
+            <div class="hud-row">
+                <span>SKOR:</span>
+                <span id="score-display" class="score-val">0</span>
+                <span style="margin-left:6px;">ZOMBIE:</span>
+                <span id="kills-display" class="kill-val">0</span>
+            </div>
+        </div>
+
+        <div class="hud-actions">
+            <button id="btn-mute" class="pixel-icon-btn" title="Bunyi On/Off" aria-label="Togol Bunyi">🔊</button>
+        </div>
+    </div>
+
+    <!-- Mobile & Touch Controls Overlay -->
+    <div id="touch-controls">
+        <!-- Left Virtual Joystick -->
+        <div id="joystick-zone">
+            <div id="joystick-base">
+                <div id="joystick-knob"></div>
+            </div>
+        </div>
+
+        <!-- Right Weapon Selector + Attack Button -->
+        <div id="action-cluster">
+            <div id="weapon-bar">
+                <button class="weapon-btn active" data-weapon="sword" id="w-btn-sword">
+                    <canvas id="icon-sword" width="16" height="16"></canvas>
+                    <span>1.PEDANG</span>
+                </button>
+                <button class="weapon-btn" data-weapon="spear" id="w-btn-spear">
+                    <canvas id="icon-spear" width="16" height="16"></canvas>
+                    <span>2.TOMBAK</span>
+                </button>
+                <button class="weapon-btn" data-weapon="bow" id="w-btn-bow">
+                    <canvas id="icon-bow" width="16" height="16"></canvas>
+                    <span>3.BUSUR</span>
+                </button>
+            </div>
+            <button id="btn-attack" aria-label="Serang">
+                <span>SERANG</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Screen Modal -->
+    <div id="start-screen" class="modal-overlay">
+        <div class="pixel-card">
+            <div class="game-title">BETA OCORUN</div>
+            <p class="subtitle">Mod Tanpa Penghujung (Endless)<br>Tewaskan gelombang Zombie Biasa sebanyak mungkin!</p>
+
+            <div class="weapon-showcase">
+                <div class="showcase-item">
+                    <canvas id="preview-sword" width="16" height="16"></canvas>
+                    <span style="color:#ffd166;">PEDANG</span>
+                    <span class="showcase-desc">Libasan luas & pantas</span>
+                </div>
+                <div class="showcase-item">
+                    <canvas id="preview-spear" width="16" height="16"></canvas>
+                    <span style="color:#ffd166;">TOMBAK</span>
+                    <span class="showcase-desc">Tikaman jauh & tembus</span>
+                </div>
+                <div class="showcase-item">
+                    <canvas id="preview-bow" width="16" height="16"></canvas>
+                    <span style="color:#ffd166;">BUSUR</span>
+                    <span class="showcase-desc">Panah jarak jauh</span>
+                </div>
+            </div>
+
+            <div class="controls-hint">
+                <strong>TELEFON:</strong> Joystick kiri gerak, butang kanan tukar senjata &amp; serang.<br>
+                <strong>PC:</strong> WASD/Anak Panah gerak, 1/2/3 tukar senjata, Klik/Space serang.
+            </div>
+
+            <button id="btn-start" class="cta-btn">MULA MAIN</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen Modal -->
+    <div id="gameover-screen" class="modal-overlay hidden">
+        <div class="pixel-card">
+            <div class="game-title" style="color:#ff595e;">OCORUN TEWAS</div>
+            <p class="subtitle">Zombie berjaya menumpaskan Ocorun!</p>
+
+            <div class="stats-box">
+                <div class="stat-line">
+                    <span>SKOR AKHIR:</span>
+                    <span id="final-score" class="score-val">0</span>
+                </div>
+                <div class="stat-line">
+                    <span>ZOMBIE DIBUNUH:</span>
+                    <span id="final-kills" class="kill-val">0</span>
+                </div>
+                <div class="stat-line">
+                    <span>REKOD TERTINGGI:</span>
+                    <span id="high-score" style="color:#ffca3a;">0</span>
+                </div>
+            </div>
+
+            <button id="btn-restart" class="cta-btn">MAIN SEMULA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * BETA OCORUN - Top-Down 2D Pixel-Art Endless Survival Game
+ * Single-File Self-Contained Engine (HTML5 Canvas + Procedural Pixel Sprites + Web Audio)
+ * ============================================================================
+ */
+
+(function () {
+    'use strict';
+
+    // ------------------------------------------------------------------------
+    // 1. PROCEDURAL 8-BIT WEB AUDIO SYNTHESIZER (No external audio files)
+    // ------------------------------------------------------------------------
+    class RetroAudio {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+        }
+
+        unlock() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+
+        playTone(freqStart, freqEnd, duration, type = 'square', gainVal = 0.12) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freqStart, now);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {
+                // Ignore audio context edge errors
+            }
+        }
+
+        playSword() {
+            this.playTone(420, 110, 0.11, 'sawtooth', 0.11);
+        }
+
+        playSpear() {
+            this.playTone(620, 180, 0.09, 'triangle', 0.14);
+        }
+
+        playBow() {
+            this.playTone(300, 720, 0.08, 'square', 0.09);
+        }
+
+        playSwitch() {
+            this.playTone(520, 780, 0.06, 'square', 0.08);
+        }
+
+        playHitZombie() {
+            this.playTone(180, 70, 0.08, 'square', 0.11);
+        }
+
+        playKillZombie() {
+            this.playTone(260, 520, 0.10, 'square', 0.10);
+        }
+
+        playPlayerHurt() {
+            this.playTone(150, 45, 0.22, 'sawtooth', 0.18);
+        }
+
+        playGameOver() {
+            this.playTone(280, 65, 0.45, 'sawtooth', 0.16);
+        }
+    }
+
+    const audio = new RetroAudio();
+
+    // ------------------------------------------------------------------------
+    // 2. PROCEDURAL PIXEL-ART SPRITE GENERATOR (Offscreen Pixel Canvases)
+    // ------------------------------------------------------------------------
+    function createPixelSprite(grid, palette, scale = 1) {
+        const h = grid.length;
+        const w = grid[0].length;
+        const c = document.createElement('canvas');
+        c.width = w * scale;
+        c.height = h * scale;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const ch = grid[y][x];
+                if (ch !== '.' && palette[ch]) {
+                    ctx.fillStyle = palette[ch];
+                    ctx.fillRect(x * scale, y * scale, scale, scale);
+                }
+            }
+        }
+        return c;
+    }
+
+    // Palette for Ocorun, Zombie Biasa, Weapons, and Grass Tufts
+    const PALETTE = {
+        'K': '#141813', // Dark outline
+        'S': '#f4c095', // Skin
+        'H': '#2b2d42', // Dark hair / hood
+        'R': '#e63946', // Red headband / accent
+        'C': '#3a5a40', // Ocorun tunic green
+        'B': '#582f0e', // Leather belt / boots / wood
+        'W': '#edf2f4', // Steel blade / feather
+        'G': '#8d99ae', // Steel shadow
+        'Z': '#70e000', // Zombie skin green
+        'D': '#38b000', // Zombie dark green shade
+        'T': '#4a5759', // Zombie tattered shirt
+        'P': '#3d405b', // Zombie pants
+        'E': '#ff0054', // Zombie red eyes
+        'Y': '#ffd166', // Gold hilt / tip
+        'L': '#8ac926', // Light grass blade
+        'M': '#55a630'  // Mid grass blade
+    };
+
+    // Ocorun 16x16 Top-Down Pixel Art (2 walk frames)
+    const OCORUN_FRAME_1 = [
+        '....KKKKKK......',
+        '...KHHHHHHK.....',
+        '..KHHHHHHHHK....',
+        '..KRRRRRRRRK....',
+        '..KSSSSSSSSK....',
+        '..KSKSSSSKSK....',
+        '...KSSSSSSK.....',
+        '..KCCCCCCCCK....',
+        '.KSCCCCCCCCSK...',
+        '.KSBBBBBBBBSK...',
+        '..KCCCCCCCCK....',
+        '...KCC..CCK.....',
+        '...KBB..BBK.....',
+        '...KKK..KKK.....',
+        '................',
+        '................'
+    ];
+
+    const OCORUN_FRAME_2 = [
+        '....KKKKKK......',
+        '...KHHHHHHK.....',
+        '..KHHHHHHHHK....',
+        '..KRRRRRRRRK....',
+        '..KSSSSSSSSK....',
+        '..KSKSSSSKSK....',
+        '...KSSSSSSK.....',
+        '..KCCCCCCCCK....',
+        '.KSCCCCCCCCSK...',
+        '.KSBBBBBBBBSK...',
+        '..KCCCCCCCCK....',
+        '..KCC....CCK....',
+        '..KBB....BBK....',
+        '..KKK....KKK....',
+        '................',
+        '................'
+    ];
+
+    // Zombie Biasa 16x16 Top-Down Pixel Art (2 shambling frames)
+    const ZOMBIE_FRAME_1 = [
+        '....KKKKKK......',
+        '...KZZZZZZK.....',
+        '..KZZZZZZZZK....',
+        '..KZEZZZZZECK...',
+        '..KZZZZDZZZK....',
+        '...KZZZZZZK.....',
+        '.KKKTTTTTTKKK...',
+        'KZZZTTTTTTZZZK..',
+        'KZZKTTTTTTKZZK..',
+        '....KPPPPK......',
+        '....KPPPPK......',
+        '....KPP.PPK.....',
+        '....KDD.DDK.....',
+        '....KKK.KKK.....',
+        '................',
+        '................'
+    ];
+
+    const ZOMBIE_FRAME_2 = [
+        '....KKKKKK......',
+        '...KZZZZZZK.....',
+        '..KZZZZZZZZK....',
+        '..KZEZZZZZECK...',
+        '..KZZZZDZZZK....',
+        '...KZZZZZZK.....',
+        '.KKKTTTTTTKKK...',
+        'KZZZTTTTTTZZZK..',
+        'KZZKTTTTTTKZZK..',
+        '....KPPPPK......',
+        '....KPPPPK......',
+        '...KPP...PPK....',
+        '...KDD...DDK....',
+        '...KKK...KKK....',
+        '................',
+        '................'
+    ];
+
+    // Weapon Icons (16x16)
+    const ICON_SWORD_GRID = [
+        '............KKK.',
+        '...........KWWK.',
+        '..........KWWGK.',
+        '.........KWWGK..',
+        '........KWWGK...',
+        '.......KWWGK....',
+        '......KWWGK.....',
+        '..KK.KWWGK......',
+        '.KYYKWWGK.......',
+        '..KYYYGK........',
+        '..KBBYK.........',
+        '.KBBKYK.........',
+        'KBBK.KK.........',
+        'KKK.............',
+        '................',
+        '................'
+    ];
+
+    const ICON_SPEAR_GRID = [
+        '.............KK.',
+        '............KWWK',
+        '...........KWWGK',
+        '..........KWWGK.',
+        '.........KYYKK..',
+        '........KBBK....',
+        '.......KBBK.....',
+        '......KBBK......',
+        '.....KBBK.......',
+        '....KBBK........',
+        '...KBBK.........',
+        '..KBBK..........',
+        '.KBBK...........',
+        'KBBK............',
+        'KKK.............',
+        '................'
+    ];
+
+    const ICON_BOW_GRID = [
+        '....KKKK........',
+        '...KBBBBK.......',
+        '..KBB..WBK......',
+        '.KBB...W.BK.....',
+        '.KB....W..BK....',
+        'KB.....W...BK...',
+        'KB..WWWWWWWK....',
+        'KB.....W...BK...',
+        '.KB....W..BK....',
+        '.KBB...W.BK.....',
+        '..KBB..WBK......',
+        '...KBBBBK.......',
+        '....KKKK........',
+        '................',
+        '................',
+        '................'
+    ];
+
+    // Simple Minimalist Grass Tuft (8x8)
+    const GRASS_TUFT_GRID = [
+        '........',
+        '.L..M...',
+        '.LM.ML..',
+        '..LMM...',
+        '........',
+        '.....L..',
+        '....ML..',
+        '........'
+    ];
+
+    const SPRITES = {
+        ocorun: [
+            createPixelSprite(OCORUN_FRAME_1, PALETTE, 2),
+            createPixelSprite(OCORUN_FRAME_2, PALETTE, 2)
+        ],
+        zombie: [
+            createPixelSprite(ZOMBIE_FRAME_1, PALETTE, 2),
+            createPixelSprite(ZOMBIE_FRAME_2, PALETTE, 2)
+        ],
+        zombieHit: [
+            createPixelSprite(ZOMBIE_FRAME_1, { ...PALETTE, 'Z': '#ffffff', 'D': '#ffd166', 'T': '#ffffff' }, 2)
+        ],
+        swordIcon: createPixelSprite(ICON_SWORD_GRID, PALETTE, 1),
+        spearIcon: createPixelSprite(ICON_SPEAR_GRID, PALETTE, 1),
+        bowIcon: createPixelSprite(ICON_BOW_GRID, PALETTE, 1),
+        grassTuft: createPixelSprite(GRASS_TUFT_GRID, PALETTE, 2)
+    };
+
+    // Draw Weapon Icons onto UI Canvases
+    function renderWeaponUIButtons() {
+        const map = [
+            ['icon-sword', SPRITES.swordIcon],
+            ['icon-spear', SPRITES.spearIcon],
+            ['icon-bow', SPRITES.bowIcon],
+            ['preview-sword', SPRITES.swordIcon],
+            ['preview-spear', SPRITES.spearIcon],
+            ['preview-bow', SPRITES.bowIcon]
+        ];
+        for (const [id, sprite] of map) {
+            const el = document.getElementById(id);
+            if (el) {
+                const c = el.getContext('2d');
+                c.imageSmoothingEnabled = false;
+                c.clearRect(0, 0, el.width, el.height);
+                c.drawImage(sprite, 0, 0, el.width, el.height);
+            }
+        }
+    }
+    renderWeaponUIButtons();
+
+    // ------------------------------------------------------------------------
+    // 3. GAME CONFIGURATION & WEAPON DEFINITIONS
+    // ------------------------------------------------------------------------
+    const WORLD_SIZE = 1600; // Open grassy field (1600x1600)
+    const WEAPONS = {
+        sword: {
+            id: 'sword',
+            name: 'Pedang',
+            cooldown: 0.30,
+            damage: 35,
+            range: 68,
+            arc: Math.PI * 0.85,
+            knockback: 230
+        },
+        spear: {
+            id: 'spear',
+            name: 'Tombak',
+            cooldown: 0.42,
+            damage: 45,
+            range: 112,
+            width: 26,
+            knockback: 180
+        },
+        bow: {
+            id: 'bow',
+            name: 'Busur',
+            cooldown: 0.48,
+            damage: 34,
+            arrowSpeed: 540,
+            arrowLife: 1.15,
+            knockback: 120
+        }
+    };
+
+    // ------------------------------------------------------------------------
+    // 4. GAME STATE & ENTITIES
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = viewW;
+        canvas.height = viewH;
+        ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Generate sparse minimalist grass tufts across the open field
+    const grassTufts = [];
+    for (let i = 0; i < 85; i++) {
+        grassTufts.push({
+            x: 40 + Math.random() * (WORLD_SIZE - 80),
+            y: 40 + Math.random() * (WORLD_SIZE - 80)
+        });
+    }
+
+    // Core Game State
+    const state = {
+        mode: 'START', // START, PLAYING, GAMEOVER
+        score: 0,
+        kills: 0,
+        highScore: parseInt(localStorage.getItem('beta_ocorun_highscore') || '0', 10),
+        timeElapsed: 0,
+        spawnTimer: 0,
+        shakeTime: 0,
+        shakeIntensity: 0
+    };
+
+    // Player: Ocorun
+    const player = {
+        x: WORLD_SIZE / 2,
+        y: WORLD_SIZE / 2,
+        radius: 14,
+        speed: 185,
+        hp: 100,
+        maxHp: 100,
+        facingAngle: 0,
+        facingLeft: false,
+        weapon: 'sword',
+        attackCooldown: 0,
+        invulnTimer: 0,
+        animTimer: 0,
+        animFrame: 0,
+        slashEffect: null // Visual slash/thrust animation
+    };
+
+    let zombies = [];
+    let arrows = [];
+    let particles = [];
+    let popups = [];
+
+    // ------------------------------------------------------------------------
+    // 5. INPUT HANDLING (Mobile Touch Joystick + Buttons & Desktop WASD + Mouse)
+    // ------------------------------------------------------------------------
+    const input = {
+        keys: {},
+        joyActive: false,
+        joyId: null,
+        joyDx: 0,
+        joyDy: 0,
+        mouseX: viewW / 2,
+        mouseY: viewH / 2,
+        mouseDown: false,
+        attackHeld: false
+    };
+
+    // Keyboard Controls
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        input.keys[k] = true;
+
+        if (state.mode === 'PLAYING') {
+            if (k === '1') switchWeapon('sword');
+            if (k === '2') switchWeapon('spear');
+            if (k === '3') switchWeapon('bow');
+            if (k === 'q' || k === 'e') cycleWeapon();
+            if (k === ' ') {
+                e.preventDefault();
+                triggerAttack(false);
+            }
+        } else if (state.mode === 'START' && (k === 'enter' || k === ' ')) {
+            startGame();
+        } else if (state.mode === 'GAMEOVER' && (k === 'enter' || k === ' ')) {
+            startGame();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        input.keys[e.key.toLowerCase()] = false;
+    });
+
+    // Desktop Mouse Aim & Attack
+    canvas.addEventListener('mousemove', (e) => {
+        input.mouseX = e.clientX;
+        input.mouseY = e.clientY;
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && state.mode === 'PLAYING') {
+            audio.unlock();
+            input.mouseDown = true;
+            input.mouseX = e.clientX;
+            input.mouseY = e.clientY;
+            triggerAttack(true);
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        input.mouseDown = false;
+    });
+
+    // Mobile Virtual Joystick
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const maxJoyDist = 38;
+
+    function updateJoystick(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        let dx = clientX - centerX;
+        let dy = clientY - centerY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxJoyDist) {
+            dx = (dx / dist) * maxJoyDist;
+            dy = (dy / dist) * maxJoyDist;
+        }
+
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        input.joyDx = dx / maxJoyDist;
+        input.joyDy = dy / maxJoyDist;
+    }
+
+    function resetJoystick() {
+        input.joyActive = false;
+        input.joyId = null;
+        input.joyDx = 0;
+        input.joyDy = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joyZone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        audio.unlock();
+        if (!input.joyActive && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            input.joyActive = true;
+            input.joyId = t.identifier;
+            updateJoystick(t.clientX, t.clientY);
+        }
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!input.joyActive) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === input.joyId) {
+                updateJoystick(t.clientX, t.clientY);
+                break;
+            }
+        }
+    }, { passive: false });
+
+    joyZone.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === input.joyId) {
+                resetJoystick();
+                break;
+            }
+        }
+    });
+
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    // Weapon Switcher Buttons
+    const weaponButtons = document.querySelectorAll('.weapon-btn');
+    weaponButtons.forEach((btn) => {
+        const handler = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            audio.unlock();
+            const w = btn.getAttribute('data-weapon');
+            switchWeapon(w);
+        };
+        btn.addEventListener('touchstart', handler, { passive: false });
+        btn.addEventListener('click', handler);
+    });
+
+    // Attack Button (Mobile)
+    const btnAttack = document.getElementById('btn-attack');
+    btnAttack.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        audio.unlock();
+        input.attackHeld = true;
+        btnAttack.classList.add('pressed');
+        triggerAttack(false);
+    }, { passive: false });
+
+    btnAttack.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        input.attackHeld = false;
+        btnAttack.classList.remove('pressed');
+    });
+
+    btnAttack.addEventListener('touchcancel', () => {
+        input.attackHeld = false;
+        btnAttack.classList.remove('pressed');
+    });
+
+    btnAttack.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        audio.unlock();
+        input.attackHeld = true;
+        triggerAttack(false);
+    });
+
+    window.addEventListener('mouseup', () => {
+        input.attackHeld = false;
+        btnAttack.classList.remove('pressed');
+    });
+
+    // Mute Button
+    const btnMute = document.getElementById('btn-mute');
+    btnMute.addEventListener('click', () => {
+        audio.unlock();
+        const isMuted = audio.toggleMute();
+        btnMute.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // Start & Restart Buttons
+    document.getElementById('btn-start').addEventListener('click', () => {
+        audio.unlock();
+        startGame();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+        audio.unlock();
+        startGame();
+    });
+
+    // ------------------------------------------------------------------------
+    // 6. WEAPON SWITCHING & COMBAT MECHANICS
+    // ------------------------------------------------------------------------
+    function switchWeapon(weaponKey) {
+        if (!WEAPONS[weaponKey] || player.weapon === weaponKey) return;
+        player.weapon = weaponKey;
+        audio.playSwitch();
+
+        weaponButtons.forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-weapon') === weaponKey);
+        });
+    }
+
+    function cycleWeapon() {
+        const order = ['sword', 'spear', 'bow'];
+        const next = order[(order.indexOf(player.weapon) + 1) % order.length];
+        switchWeapon(next);
+    }
+
+    // Smart aim helper: if using touch attack without moving, assist-aim toward nearest zombie in range
+    function resolveAttackAngle(useMouse) {
+        if (useMouse) {
+            const cam = getCamera();
+            const worldMouseX = input.mouseX + cam.x;
+            const worldMouseY = input.mouseY + cam.y;
+            return Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+        }
+
+        // If player is actively moving with joystick/keys, attack in movement direction
+        const isMoving = Math.hypot(input.joyDx, input.joyDy) > 0.15 ||
+            input.keys['w'] || input.keys['a'] || input.keys['s'] || input.keys['d'] ||
+            input.keys['arrowup'] || input.keys['arrowdown'] || input.keys['arrowleft'] || input.keys['arrowright'];
+
+        if (isMoving) {
+            return player.facingAngle;
+        }
+
+        // Otherwise, smart auto-aim toward closest zombie within generous radius
+        let closest = null;
+        let minDist = 360;
+        for (const z of zombies) {
+            const d = Math.hypot(z.x - player.x, z.y - player.y);
+            if (d < minDist) {
+                minDist = d;
+                closest = z;
+            }
+        }
+        if (closest) {
+            return Math.atan2(closest.y - player.y, closest.x - player.x);
+        }
+        return player.facingAngle;
+    }
+
+    function triggerAttack(useMouse) {
+        if (state.mode !== 'PLAYING' || player.attackCooldown > 0) return;
+
+        const w = WEAPONS[player.weapon];
+        const angle = resolveAttackAngle(useMouse);
+        player.facingAngle = angle;
+        player.facingLeft = Math.cos(angle) < -0.1;
+        player.attackCooldown = w.cooldown;
+
+        if (w.id === 'sword') {
+            audio.playSword();
+            player.slashEffect = {
+                type: 'sword',
+                angle: angle,
+                timer: 0.16,
+                maxTimer: 0.16,
+                range: w.range,
+                arc: w.arc
+            };
+
+            // Wide arc melee hit check
+            for (const z of zombies) {
+                const dx = z.x - player.x;
+                const dy = z.y - player.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist <= w.range + z.radius) {
+                    const angToZ = Math.atan2(dy, dx);
+                    const diff = Math.abs(normalizeAngle(angToZ - angle));
+                    if (diff <= w.arc / 2) {
+                        damageZombie(z, w.damage, angle, w.knockback);
+                    }
+                }
+            }
+        } else if (w.id === 'spear') {
+            audio.playSpear();
+            player.slashEffect = {
+                type: 'spear',
+                angle: angle,
+                timer: 0.18,
+                maxTimer: 0.18,
+                range: w.range
+            };
+
+            // Piercing forward line check (hits multiple zombies in a straight thrust)
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+            for (const z of zombies) {
+                const dx = z.x - player.x;
+                const dy = z.y - player.y;
+                const forwardProj = dx * cosA + dy * sinA;
+                const perpDist = Math.abs(-dx * sinA + dy * cosA);
+                if (forwardProj >= -8 && forwardProj <= w.range + z.radius && perpDist <= w.width + z.radius * 0.6) {
+                    damageZombie(z, w.damage, angle, w.knockback);
+                }
+            }
+        } else if (w.id === 'bow') {
+            audio.playBow();
+            player.slashEffect = {
+                type: 'bow',
+                angle: angle,
+                timer: 0.12,
+                maxTimer: 0.12
+            };
+
+            // Spawn fast pixel arrow
+            arrows.push({
+                x: player.x + Math.cos(angle) * 16,
+                y: player.y + Math.sin(angle) * 16,
+                vx: Math.cos(angle) * w.arrowSpeed,
+                vy: Math.sin(angle) * w.arrowSpeed,
+                angle: angle,
+                damage: w.damage,
+                knockback: w.knockback,
+                life: w.arrowLife
+            });
+        }
+    }
+
+    function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. ZOMBIE BIASA SPAWNING & DAMAGE
+    // ------------------------------------------------------------------------
+    function spawnZombie() {
+        // Spawn around the edges of the visible camera or world border
+        const cam = getCamera();
+        const margin = 60;
+        let x, y;
+        const side = Math.floor(Math.random() * 4);
+
+        if (side === 0) { // Top
+            x = cam.x + Math.random() * viewW;
+            y = cam.y - margin;
+        } else if (side === 1) { // Bottom
+            x = cam.x + Math.random() * viewW;
+            y = cam.y + viewH + margin;
+        } else if (side === 2) { // Left
+            x = cam.x - margin;
+            y = cam.y + Math.random() * viewH;
+        } else { // Right
+            x = cam.x + viewW + margin;
+            y = cam.y + Math.random() * viewH;
+        }
+
+        // Clamp inside world arena boundaries
+        x = Math.max(30, Math.min(WORLD_SIZE - 30, x));
+        y = Math.max(30, Math.min(WORLD_SIZE - 30, y));
+
+        // Ensure minimum distance from Ocorun so zombies never pop right on top
+        if (Math.hypot(x - player.x, y - player.y) < 180) {
+            const ang = Math.random() * Math.PI * 2;
+            x = Math.max(30, Math.min(WORLD_SIZE - 30, player.x + Math.cos(ang) * 280));
+            y = Math.max(30, Math.min(WORLD_SIZE - 30, player.y + Math.sin(ang) * 280));
+        }
+
+        // Gradual difficulty scaling in Endless mode
+        const speedBonus = Math.min(48, state.kills * 0.45);
+        const hpBonus = Math.floor(state.kills / 15) * 10;
+
+        zombies.push({
+            x,
+            y,
+            radius: 14,
+            speed: 68 + Math.random() * 20 + speedBonus,
+            hp: 60 + hpBonus,
+            maxHp: 60 + hpBonus,
+            vx: 0,
+            vy: 0,
+            hitFlash: 0,
+            animTimer: Math.random() * 0.4,
+            animFrame: 0,
+            facingLeft: false
+        });
+    }
+
+    function damageZombie(z, dmg, angle, knockback) {
+        z.hp -= dmg;
+        z.hitFlash = 0.12;
+        z.vx += Math.cos(angle) * knockback;
+        z.vy += Math.sin(angle) * knockback;
+
+        spawnParticles(z.x, z.y, '#80ed99', 5);
+        triggerShake(3, 0.07);
+
+        if (z.hp <= 0) {
+            // Zombie defeated!
+            audio.playKillZombie();
+            state.kills += 1;
+            state.score += 10;
+            updateHUD();
+
+            spawnParticles(z.x, z.y, '#70e000', 10);
+            popups.push({
+                x: z.x,
+                y: z.y - 12,
+                text: '+10',
+                color: '#ffd166',
+                life: 0.75
+            });
+        } else {
+            audio.playHitZombie();
+        }
+    }
+
+    function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 110;
+            particles.push({
+                x,
+                y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                size: 3 + Math.floor(Math.random() * 3),
+                color,
+                life: 0.25 + Math.random() * 0.2
+            });
+        }
+    }
+
+    function triggerShake(intensity, duration) {
+        state.shakeIntensity = intensity;
+        state.shakeTime = duration;
+    }
+
+    // ------------------------------------------------------------------------
+    // 8. GAME LIFECYCLE (START, UPDATE, GAME OVER)
+    // ------------------------------------------------------------------------
+    function startGame() {
+        state.mode = 'PLAYING';
+        state.score = 0;
+        state.kills = 0;
+        state.timeElapsed = 0;
+        state.spawnTimer = 0.4;
+        state.shakeTime = 0;
+
+        player.x = WORLD_SIZE / 2;
+        player.y = WORLD_SIZE / 2;
+        player.hp = player.maxHp;
+        player.attackCooldown = 0;
+        player.invulnTimer = 0;
+        player.slashEffect = null;
+
+        zombies = [];
+        arrows = [];
+        particles = [];
+        popups = [];
+
+        // Spawn initial small group of zombies
+        for (let i = 0; i < 4; i++) {
+            spawnZombie();
+        }
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        updateHUD();
+    }
+
+    function endGame() {
+        state.mode = 'GAMEOVER';
+        audio.playGameOver();
+
+        if (state.score > state.highScore) {
+            state.highScore = state.score;
+            localStorage.setItem('beta_ocorun_highscore', String(state.highScore));
+        }
+
+        document.getElementById('final-score').textContent = state.score;
+        document.getElementById('final-kills').textContent = state.kills;
+        document.getElementById('high-score').textContent = state.highScore;
+        document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function updateHUD() {
+        document.getElementById('score-display').textContent = state.score;
+        document.getElementById('kills-display').textContent = state.kills;
+        const pct = Math.max(0, (player.hp / player.maxHp) * 100);
+        document.getElementById('hp-bar').style.width = `${pct}%`;
+    }
+
+    function getCamera() {
+        let camX = player.x - viewW / 2;
+        let camY = player.y - viewH / 2;
+
+        // Clamp camera nicely if viewport is smaller than world
+        if (WORLD_SIZE > viewW) {
+            camX = Math.max(0, Math.min(WORLD_SIZE - viewW, camX));
+        } else {
+            camX = (WORLD_SIZE - viewW) / 2;
+        }
+
+        if (WORLD_SIZE > viewH) {
+            camY = Math.max(0, Math.min(WORLD_SIZE - viewH, camY));
+        } else {
+            camY = (WORLD_SIZE - viewH) / 2;
+        }
+
+        return { x: camX, y: camY };
+    }
+
+    // Main Update Step (dt in seconds)
+    function update(dt) {
+        if (state.mode !== 'PLAYING') return;
+
+        state.timeElapsed += dt;
+
+        // Cooldowns & timers
+        if (player.attackCooldown > 0) player.attackCooldown -= dt;
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (state.shakeTime > 0) state.shakeTime -= dt;
+
+        if (player.slashEffect) {
+            player.slashEffect.timer -= dt;
+            if (player.slashEffect.timer <= 0) {
+                player.slashEffect = null;
+            }
+        }
+
+        // Continuous attack if holding attack button or mouse
+        if (input.attackHeld || input.mouseDown) {
+            triggerAttack(input.mouseDown);
+        }
+
+        // Player Movement Vector (Combine Keyboard + Mobile Joystick)
+        let moveX = input.joyDx;
+        let moveY = input.joyDy;
+
+        if (input.keys['w'] || input.keys['arrowup']) moveY -= 1;
+        if (input.keys['s'] || input.keys['arrowdown']) moveY += 1;
+        if (input.keys['a'] || input.keys['arrowleft']) moveX -= 1;
+        if (input.keys['d'] || input.keys['arrowright']) moveX += 1;
+
+        const moveLen = Math.hypot(moveX, moveY);
+        if (moveLen > 0.05) {
+            const normX = moveX / Math.max(1, moveLen);
+            const normY = moveY / Math.max(1, moveLen);
+            player.x += normX * player.speed * dt;
+            player.y += normY * player.speed * dt;
+
+            // Update facing direction when not mid-slash
+            if (!player.slashEffect) {
+                player.facingAngle = Math.atan2(normY, normX);
+                if (Math.abs(normX) > 0.1) {
+                    player.facingLeft = normX < 0;
+                }
+            }
+
+            // Walk animation
+            player.animTimer += dt;
+            if (player.animTimer >= 0.16) {
+                player.animTimer = 0;
+                player.animFrame = (player.animFrame + 1) % 2;
+            }
+        } else {
+            player.animFrame = 0;
+        }
+
+        // Keep Ocorun within grassy arena fence
+        const pad = 28;
+        player.x = Math.max(pad, Math.min(WORLD_SIZE - pad, player.x));
+        player.y = Math.max(pad, Math.min(WORLD_SIZE - pad, player.y));
+
+        // Endless Zombie Spawner (accelerates gradually over time/kills)
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+            const maxZombies = Math.min(55, 12 + Math.floor(state.kills * 0.4));
+            if (zombies.length < maxZombies) {
+                spawnZombie();
+            }
+            const interval = Math.max(0.32, 1.35 - state.timeElapsed * 0.012);
+            state.spawnTimer = interval;
+        }
+
+        // Update Arrows (Busur Projectiles)
+        for (let i = arrows.length - 1; i >= 0; i--) {
+            const a = arrows[i];
+            a.x += a.vx * dt;
+            a.y += a.vy * dt;
+            a.life -= dt;
+
+            let hit = false;
+            for (const z of zombies) {
+                if (z.hp > 0 && Math.hypot(z.x - a.x, z.y - a.y) <= z.radius + 8) {
+                    damageZombie(z, a.damage, a.angle, a.knockback);
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit || a.life <= 0 || a.x < 0 || a.x > WORLD_SIZE || a.y < 0 || a.y > WORLD_SIZE) {
+                arrows.splice(i, 1);
+            }
+        }
+
+        // Update Zombies (Zombie Biasa AI)
+        for (let i = zombies.length - 1; i >= 0; i--) {
+            const z = zombies[i];
+            if (z.hp <= 0) {
+                zombies.splice(i, 1);
+                continue;
+            }
+
+            if (z.hitFlash > 0) z.hitFlash -= dt;
+
+            // Apply knockback decay
+            z.x += z.vx * dt;
+            z.y += z.vy * dt;
+            z.vx *= Math.pow(0.05, dt);
+            z.vy *= Math.pow(0.05, dt);
+
+            // Chase Ocorun
+            const dx = player.x - z.x;
+            const dy = player.y - z.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > 1) {
+                z.x += (dx / dist) * z.speed * dt;
+                z.y += (dy / dist) * z.speed * dt;
+                z.facingLeft = dx < -2;
+            }
+
+            // Soft separation between zombies so they don't stack into 1 pixel
+            for (let j = i - 1; j >= 0; j--) {
+                const other = zombies[j];
+                const sdx = z.x - other.x;
+                const sdy = z.y - other.y;
+                const sdist = Math.hypot(sdx, sdy);
+                const minSep = z.radius + other.radius - 2;
+                if (sdist > 0 && sdist < minSep) {
+                    const push = (minSep - sdist) * 0.5;
+                    const nx = sdx / sdist;
+                    const ny = sdy / sdist;
+                    z.x += nx * push;
+                    z.y += ny * push;
+                    other.x -= nx * push;
+                    other.y -= ny * push;
+                }
+            }
+
+            // Shamble animation
+            z.animTimer += dt;
+            if (z.animTimer >= 0.24) {
+                z.animTimer = 0;
+                z.animFrame = (z.animFrame + 1) % 2;
+            }
+
+            // Check collision with Ocorun
+            if (dist < player.radius + z.radius - 2 && player.invulnTimer <= 0) {
+                player.hp -= 15;
+                player.invulnTimer = 0.65;
+                audio.playPlayerHurt();
+                triggerShake(7, 0.18);
+                spawnParticles(player.x, player.y, '#e63946', 8);
+                updateHUD();
+
+                if (player.hp <= 0) {
+                    player.hp = 0;
+                    updateHUD();
+                    endGame();
+                    return;
+                }
+            }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update Floating Score Popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+            const pop = popups[i];
+            pop.y -= 28 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) popups.splice(i, 1);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 9. PIXEL-ART RENDERING PIPELINE
+    // ------------------------------------------------------------------------
+    function draw() {
+        ctx.imageSmoothingEnabled = false;
+
+        // Clean plain grass field base color
+        ctx.fillStyle = '#3b6632';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const cam = getCamera();
+        let shakeX = 0;
+        let shakeY = 0;
+        if (state.shakeTime > 0) {
+            shakeX = Math.round((Math.random() - 0.5) * state.shakeIntensity * 2);
+            shakeY = Math.round((Math.random() - 0.5) * state.shakeIntensity * 2);
+        }
+
+        ctx.save();
+        ctx.translate(-Math.round(cam.x) + shakeX, -Math.round(cam.y) + shakeY);
+
+        // Arena Open Grass Field Background
+        ctx.fillStyle = '#47783c';
+        ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        // Simple Pixel Border around the Open Grassy Field
+        ctx.strokeStyle = '#264220';
+        ctx.lineWidth = 12;
+        ctx.strokeRect(6, 6, WORLD_SIZE - 12, WORLD_SIZE - 12);
+
+        // Sparse Minimalist Grass Tufts (just enough so player feels movement without clutter)
+        for (const g of grassTufts) {
+            if (g.x >= cam.x - 32 && g.x <= cam.x + viewW + 32 &&
+                g.y >= cam.y - 32 && g.y <= cam.y + viewH + 32) {
+                ctx.drawImage(SPRITES.grassTuft, Math.round(g.x), Math.round(g.y));
+            }
+        }
+
+        // Draw Flying Arrows (Busur)
+        for (const a of arrows) {
+            ctx.save();
+            ctx.translate(Math.round(a.x), Math.round(a.y));
+            ctx.rotate(a.angle);
+            // Pixel wooden shaft
+            ctx.fillStyle = '#d4a373';
+            ctx.fillRect(-10, -2, 18, 4);
+            // Steel arrowhead
+            ctx.fillStyle = '#edf2f4';
+            ctx.fillRect(6, -3, 6, 6);
+            // Red fletching
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(-12, -3, 4, 6);
+            ctx.restore();
+        }
+
+        // Depth-sort Ocorun and Zombies by Y coordinate for clean top-down overlap
+        const renderList = [];
+        for (const z of zombies) {
+            renderList.push({ type: 'zombie', y: z.y, obj: z });
+        }
+        renderList.push({ type: 'player', y: player.y, obj: player });
+        renderList.sort((a, b) => a.y - b.y);
+
+        for (const item of renderList) {
+            if (item.type === 'zombie') {
+                drawZombie(item.obj);
+            } else {
+                drawPlayer();
+            }
+        }
+
+        // Draw Active Weapon Slash / Thrust / Aim Visuals
+        drawWeaponEffects();
+
+        // Draw Pixel Particles
+        for (const p of particles) {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+
+        // Draw Floating "+10" Popups
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        for (const pop of popups) {
+            ctx.fillStyle = '#111b10';
+            ctx.fillText(pop.text, Math.round(pop.x) + 2, Math.round(pop.y) + 2);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+        }
+
+        ctx.restore();
+    }
+
+    function drawPlayer() {
+        const px = Math.round(player.x);
+        const py = Math.round(player.y);
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(17, 27, 16, 0.35)';
+        ctx.fillRect(px - 10, py + 10, 20, 6);
+
+        // Blink when invulnerable after taking damage
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) {
+            return;
+        }
+
+        const sprite = SPRITES.ocorun[player.animFrame];
+        ctx.save();
+        ctx.translate(px, py);
+        if (player.facingLeft) {
+            ctx.scale(-1, 1);
+        }
+        ctx.drawImage(sprite, -16, -18);
+        ctx.restore();
+
+        // Draw held weapon in Ocorun's hand when idle
+        if (!player.slashEffect) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(player.facingAngle);
+            if (player.weapon === 'sword') {
+                ctx.fillStyle = '#edf2f4';
+                ctx.fillRect(12, -2, 16, 4);
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(10, -5, 3, 10);
+            } else if (player.weapon === 'spear') {
+                ctx.fillStyle = '#7f4f24';
+                ctx.fillRect(-6, -2, 28, 3);
+                ctx.fillStyle = '#edf2f4';
+                ctx.fillRect(22, -3, 8, 5);
+            } else if (player.weapon === 'bow') {
+                ctx.strokeStyle = '#9c6644';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(8, 0, 12, -Math.PI * 0.45, Math.PI * 0.45);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
+    function drawZombie(z) {
+        const zx = Math.round(z.x);
+        const zy = Math.round(z.y);
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(17, 27, 16, 0.35)';
+        ctx.fillRect(zx - 10, zy + 10, 20, 6);
+
+        const sprite = z.hitFlash > 0 ? SPRITES.zombieHit[0] : SPRITES.zombie[z.animFrame];
+        ctx.save();
+        ctx.translate(zx, zy);
+        if (z.facingLeft) {
+            ctx.scale(-1, 1);
+        }
+        ctx.drawImage(sprite, -16, -18);
+        ctx.restore();
+
+        // Mini HP bar above damaged zombies
+        if (z.hp < z.maxHp) {
+            const bw = 22;
+            const bh = 4;
+            ctx.fillStyle = '#1b1b1b';
+            ctx.fillRect(zx - bw / 2, zy - 24, bw, bh);
+            ctx.fillStyle = '#80ed99';
+            ctx.fillRect(zx - bw / 2, zy - 24, Math.max(0, (z.hp / z.maxHp) * bw), bh);
+        }
+    }
+
+    function drawWeaponEffects() {
+        const fx = player.slashEffect;
+        if (!fx) return;
+
+        const px = Math.round(player.x);
+        const py = Math.round(player.y);
+        const progress = 1 - fx.timer / fx.maxTimer;
+
+        ctx.save();
+        ctx.translate(px, py);
+
+        if (fx.type === 'sword') {
+            // Crisp pixel-style sword slash arc
+            ctx.rotate(fx.angle);
+            ctx.strokeStyle = 'rgba(237, 242, 244, 0.85)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(0, 0, fx.range - 12, -fx.arc / 2, fx.arc / 2);
+            ctx.stroke();
+
+            // Animated blade sweep
+            const bladeAng = -fx.arc / 2 + fx.arc * progress;
+            ctx.rotate(bladeAng);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(10, -3, fx.range - 10, 6);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(8, -6, 4, 12);
+        } else if (fx.type === 'spear') {
+            // Long piercing spear thrust
+            ctx.rotate(fx.angle);
+            const thrustOffset = Math.sin(progress * Math.PI) * 28;
+            ctx.fillStyle = '#7f4f24';
+            ctx.fillRect(thrustOffset - 8, -2, fx.range - 16, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(thrustOffset + fx.range - 24, -4, 18, 8);
+            // Thrust wind streak
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fillRect(thrustOffset + 12, -6, fx.range - 12, 2);
+        } else if (fx.type === 'bow') {
+            ctx.rotate(fx.angle);
+            ctx.strokeStyle = '#d4a373';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(10, 0, 13, -Math.PI * 0.45, Math.PI * 0.45);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    // ------------------------------------------------------------------------
+    // 10. FIXED-TIMESTEP 60FPS ANIMATION LOOP
+    // ------------------------------------------------------------------------
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        draw();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>
+```
